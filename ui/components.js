@@ -9,11 +9,20 @@ class UIController {
         this.chartManager = new ChartManager();
         this.worker = new Worker('workers/processing.worker.js', { type: 'module' });
         
+        // Cache band analysis data to rapidly filter the chart
+        this.latestBandsData = null;
+        this.latestRelativePowers = null;
+        this.latestPsd = null;
+        this.latestSampleRate = 256;
+        
         this.initDOM();
         this.bindEvents();
         this.initCharts();
         
         this.worker.onmessage = this.handleWorkerMessage.bind(this);
+        
+        // Ensure UI represents a clean default slate without missing data shapes
+        this.log('Cortexa System Boot Sequence Initialized...', 'success');
     }
 
     initDOM() {
@@ -29,6 +38,16 @@ class UIController {
         this.infoCh = document.getElementById('info-ch');
         this.infoRate = document.getElementById('info-rate');
         this.infoSamples = document.getElementById('info-samples');
+
+        // Sidebar and Mobile
+        this.btnSidebarToggle = document.getElementById('btn-sidebar-toggle');
+        this.sidebar = document.getElementById('sidebar');
+        this.btnMobileMenu = document.getElementById('btn-mobile-menu');
+
+        // Checkboxes
+        this.checkboxes = document.querySelectorAll('#overlay-checkboxes input[type="checkbox"]');
+        this.btnAllBands = document.getElementById('btn-all-bands');
+        this.btnClearBands = document.getElementById('btn-clear-bands');
     }
 
     initCharts() {
@@ -38,6 +57,7 @@ class UIController {
     }
 
     bindEvents() {
+        // Navigation Logic
         this.navItems.forEach(item => {
             item.addEventListener('click', () => {
                 this.navItems.forEach(n => n.classList.remove('active'));
@@ -46,15 +66,33 @@ class UIController {
                 const viewId = item.dataset.view;
                 this.viewSections.forEach(v => v.classList.remove('active'));
                 document.getElementById(`view-${viewId}`).classList.add('active');
+                
+                if (window.innerWidth <= 768) {
+                    this.sidebar.classList.remove('mobile-open');
+                }
             });
         });
 
+        // Sidebar Toggles
+        if (this.btnSidebarToggle) {
+            this.btnSidebarToggle.addEventListener('click', () => {
+                this.sidebar.classList.toggle('collapsed');
+            });
+        }
+        if (this.btnMobileMenu) {
+            this.btnMobileMenu.addEventListener('click', () => {
+                this.sidebar.classList.toggle('mobile-open');
+            });
+        }
+
+        // Upload Logic
         this.uploadZone.addEventListener('click', () => this.fileInput.click());
         this.fileInput.addEventListener('change', (e) => this.handleFileUpload(e.target.files[0]));
         
         document.getElementById('btn-process-bands').addEventListener('click', () => this.processSelectedChannel());
         document.getElementById('btn-extract-features').addEventListener('click', () => this.extractFeatures());
         
+        // Channel Logic
         this.channelSelect.addEventListener('change', async (e) => {
             const idx = parseInt(e.target.value);
             if (isNaN(idx)) return;
@@ -64,6 +102,35 @@ class UIController {
                 this.chartManager.updateRawChart(data, AppState.metadata.sampleRate);
             }
         });
+
+        // Overlay Feature Checkboxes
+        this.checkboxes.forEach(chk => {
+            chk.addEventListener('change', () => this.refreshOverlayChart());
+        });
+        
+        this.btnAllBands.addEventListener('click', () => {
+            this.checkboxes.forEach(c => c.checked = true);
+            this.refreshOverlayChart();
+        });
+        
+        this.btnClearBands.addEventListener('click', () => {
+             this.checkboxes.forEach(c => c.checked = false);
+             this.refreshOverlayChart();
+        });
+    }
+
+    getActiveBands() {
+        const active = [];
+        this.checkboxes.forEach(chk => {
+            if (chk.checked) active.push(chk.value);
+        });
+        return active;
+    }
+
+    refreshOverlayChart() {
+        if (!this.latestBandsData) return;
+        const activeBands = this.getActiveBands();
+        this.chartManager.updateOverlayChartSelective(this.latestBandsData, this.latestSampleRate, activeBands);
     }
 
     log(msg, type = 'info') {
@@ -77,7 +144,7 @@ class UIController {
 
             const el = document.createElement('div');
             el.className = `log-msg ${msgClass}`;
-            el.textContent = `[${time}] ${label} ${msg}`;
+            el.innerHTML = `<span style="color:#FFF;">[${time}]</span> ${label} ${msg}`;
             
             this.logOutput.appendChild(el);
             this.logOutput.scrollTop = this.logOutput.scrollHeight;
@@ -86,10 +153,13 @@ class UIController {
 
     async handleFileUpload(file) {
         if (!file) return;
-        this.sysStatus.textContent = 'Parsing';
+        this.sysStatus.textContent = 'PARSING...';
         this.sysStatus.style.background = 'var(--accent-yellow)';
+        this.infoCh.textContent = 'PROCESSING...';
+        this.infoRate.textContent = 'PROCESSING...';
+        this.infoSamples.textContent = 'PROCESSING...';
         
-        this.log(`Reading file: ${file.name}`, 'info');
+        this.log(`Reading dataset: ${file.name}`, 'info');
 
         const reader = new FileReader();
         reader.onload = async (e) => {
@@ -101,7 +171,7 @@ class UIController {
                     parsed = this.parseCSV(e.target.result);
                 }
                 
-                this.log(`Parsed ${parsed.channelNames.length} channels, ${parsed.dataset[0].length} samples.`, 'success');
+                this.log(`Parsed ${parsed.channelNames.length} channels mapping ${parsed.dataset[0].length} vectors.`, 'success');
 
                 await this.db.saveDataset(parsed.channelNames, parsed.sampleRate, parsed.dataset);
                 
@@ -115,11 +185,11 @@ class UIController {
                 });
 
                 this.onDatasetLoaded();
-                this.sysStatus.textContent = 'Ready';
+                this.sysStatus.textContent = 'SYSTEM READY';
                 this.sysStatus.style.background = 'var(--accent-green)';
             } catch (err) {
                 this.log(`Error: ${err.message}`, 'error');
-                this.sysStatus.textContent = 'Error';
+                this.sysStatus.textContent = 'SYSTEM ERROR';
                 this.sysStatus.style.background = 'var(--accent-red)';
             }
         };
@@ -130,8 +200,8 @@ class UIController {
 
     onDatasetLoaded() {
         const meta = AppState.metadata;
-        document.getElementById('upload-title').textContent = 'Dataset Active';
-        document.getElementById('upload-subtitle').textContent = `READY FOR TELEMETRY`;
+        document.getElementById('upload-title').textContent = 'DATASET ACTIVE';
+        document.getElementById('upload-subtitle').textContent = `SYSTEM READY FOR TELEMETRY`;
         
         this.infoBar.style.visibility = 'visible';
         this.infoRate.textContent = meta.sampleRate;
@@ -155,12 +225,14 @@ class UIController {
         const idx = parseInt(this.channelSelect.value);
         if (isNaN(idx)) return;
         
-        this.sysStatus.textContent = 'Processing';
+        this.sysStatus.textContent = 'PROCESSING BANDS...';
         this.sysStatus.style.background = 'var(--accent-yellow)';
-        this.log(`Analyzing Bands for Channel: ${AppState.metadata.channelNames[idx]}`, 'info');
+        this.log(`Initiating phase decomposition for Channel: ${AppState.metadata.channelNames[idx]}`, 'info');
         
         const data = await this.db.loadChannel(idx);
         
+        document.getElementById('ai-insight-text').textContent = 'PROCESSING...';
+
         this.worker.postMessage({
             action: 'PROCESS_BANDS',
             id: 'bands_req',
@@ -176,9 +248,12 @@ class UIController {
         const idx = parseInt(this.channelSelect.value);
         if (isNaN(idx)) return;
 
-        this.sysStatus.textContent = 'Extracting';
+        this.sysStatus.textContent = 'SCANNING...';
         this.sysStatus.style.background = 'var(--accent-yellow)';
-        this.log(`Extracting intelligence against target Ch${idx}`, 'info');
+        this.log(`Extracting global topography intelligence against target Ch${idx}`, 'info');
+
+        document.getElementById('feature-metrics-grid').innerHTML = '<div style="font-weight:bold; grid-column:1 / -1;">PROCESSING METRICS...</div>';
+         document.querySelector('#ranking-table tbody').innerHTML = '<tr><td colspan="3" style="text-align:center;">PROCESSING...</td></tr>';
 
         const meta = AppState.metadata;
         const allData = [];
@@ -194,18 +269,22 @@ class UIController {
     }
 
     createMetricBlock(title, valStr, percentageNum) {
-        let color = '#dc2626'; // Red
-        if (percentageNum > 40) color = '#d97706'; // Yellow
-        if (percentageNum > 70) color = '#008f53'; // Green
+        let color = 'var(--accent-red)'; 
+        let status = 'WEAK';
+        if (percentageNum > 40) { color = 'var(--accent-yellow)'; status = 'MODERATE'; }
+        if (percentageNum > 70) { color = 'var(--accent-green)'; status = 'STRONG'; }
 
         return `
         <div class="metric-block neo-box">
             <div class="metric-header">
                 <div class="metric-name">${title}</div>
-                <div class="metric-val" style="color:${color}">${valStr}</div>
+                <div class="metric-val" style="color:var(--primary); font-size: 24px;">${valStr}</div>
             </div>
-            <div class="metric-bar-bg">
-                <div class="metric-bar-fill" style="width:${percentageNum}%; background:${color};"></div>
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <div class="metric-bar-bg" style="flex:1;">
+                    <div class="metric-bar-fill" style="width:${percentageNum}%; background:${color}; border-right: 3px solid var(--primary);"></div>
+                </div>
+                <div class="metric-status" style="color: ${color};">${status}</div>
             </div>
         </div>`;
     }
@@ -214,41 +293,53 @@ class UIController {
         const { id, status, result, error } = e.data;
         if (status === 'ERROR') {
             this.log(`Worker Exception: ${error}`, 'error');
-            this.sysStatus.textContent = 'Failed';
+            this.sysStatus.textContent = 'SYSTEM FAILED';
             this.sysStatus.style.background = 'var(--accent-red)';
             return;
         }
 
         if (id === 'bands_req') {
-            this.sysStatus.textContent = 'Ready';
+            this.sysStatus.textContent = 'SYSTEM READY';
             this.sysStatus.style.background = 'var(--accent-green)';
-            this.log('Band analysis complete.', 'success');
+            this.log('Signal phase decomposition complete.', 'success');
             
             document.querySelector('[data-view="analysis"]').click();
 
             const sampleRate = AppState.metadata.sampleRate;
-            this.chartManager.updateAnalysisCharts(result.bands, result.relativePowers, result.psd, sampleRate);
+            
+            // Cache data for toggle filtering
+            this.latestBandsData = result.bands;
+            this.latestRelativePowers = result.relativePowers;
+            this.latestPsd = result.psd;
+            this.latestSampleRate = sampleRate;
 
-            // Generate AI interpretation
+            this.chartManager.updateAnalysisCharts(result.bands, result.relativePowers, result.psd, sampleRate, this.getActiveBands());
+
             const insights = BrainInsights.generateInsights(result.relativePowers);
             const aiPanelText = document.getElementById('ai-insight-text');
             aiPanelText.innerHTML = `
-                <div style="font-family: var(--font-data); font-size:14px; margin-bottom:8px;">DETECTED DOMINANT: <span class="badge" style="background:#000; color:#fff;">${insights.dominant.toUpperCase()} (${insights.dominantPercentage}%)</span></div>
-                <div>>> ${insights.insight}</div>
-                <div style="margin-top:12px; color:var(--accent-red);">> ${insights.secondary || 'Normal Baseline parameters detected.'}</div>
+                <div style="margin-bottom:12px; font-weight:900; font-size:18px;">
+                    <span class="badge" style="background:#000; color:var(--accent-yellow);">🌟 DOMINANT: ${insights.dominant.toUpperCase()} (${insights.dominantPercentage}%)</span>
+                </div>
+                <div style="font-size: 20px; font-weight:900; margin-bottom:12px;">⚡ ${insights.insight}</div>
+                <div style="font-size: 18px; margin-bottom:12px; color:var(--accent-blue);">⚖ ${insights.comparisonInsight}</div>
+                
+                <div style="margin-top:16px; color:var(--primary); font-family: var(--font-data); font-weight: bold; background: #fff; padding: 12px; border: 3px solid #000; box-shadow: 2px 2px 0px #000;">
+                    🎯 <span style="text-decoration: underline;">TARGET INSIGHT</span>: ${insights.targetInsight}<br>
+                    <span style="font-size:13px; font-weight:normal;">🔍 ${insights.secondary || 'NORMAL BASELINE.'}</span>
+                </div>
             `;
         }
         else if (id === 'feat_req') {
-            this.sysStatus.textContent = 'Ready';
+            this.sysStatus.textContent = 'SYSTEM READY';
             this.sysStatus.style.background = 'var(--accent-green)';
-            this.log('Feature extraction & Channel Correlating complete.', 'success');
+            this.log('Intelligence Scan complete.', 'success');
             
             const targetIdx = parseInt(this.channelSelect.value);
             
             let maxCorr=0, maxAnova=0, maxMi=0, maxCsp=0, maxLda=0;
             let targetFeatures = null;
 
-            // Gather global maxes to normalize
             result.forEach(f => {
                 if (f.channelIndex === targetIdx) targetFeatures = f;
                 if(f.corr > maxCorr && f.corr < 0.999) maxCorr = f.corr; 
@@ -258,41 +349,37 @@ class UIController {
                 if(f.lda > maxLda) maxLda = f.lda;
             });
 
-            // Update Radar Chart for target channel
             this.chartManager.updateRadarChart(targetFeatures || result[0]);
 
-            // Create Visual Metric Blocks for the Top panel
             const t = targetFeatures || result[0];
             let blocksHTML = '';
             blocksHTML += this.createMetricBlock('Pearson Correl', t.corr.toFixed(4), Math.min(t.corr*100, 100));
             blocksHTML += this.createMetricBlock('ANOVA F-Stat', t.anova.toFixed(2), Math.min((t.anova/50)*100, 100));
             blocksHTML += this.createMetricBlock('Mutual Inf', t.mi.toFixed(4), Math.min((t.mi/2)*100, 100));
-            blocksHTML += this.createMetricBlock('CSP Spatial Var', t.csp.toFixed(4), Math.min((t.csp/1000)*100, 100));
+            blocksHTML += this.createMetricBlock('CSP Variance', t.csp.toFixed(4), Math.min((t.csp/100)*100, 100));
+            blocksHTML += this.createMetricBlock('LDA Score', t.lda.toFixed(4), Math.min(t.lda*100, 100));
             document.getElementById('feature-metrics-grid').innerHTML = blocksHTML;
 
-            // Populate Ranking Table
-            // Rank by composite score (weighted sum of normalized features)
             const ranked = result.map(f => {
                 const normC = maxCorr > 0 ? (f.corr / maxCorr) : 0;
                 const normA = maxAnova > 0 ? (f.anova / maxAnova) : 0;
-                const score = (normC * 0.6) + (normA * 0.4); // Simplified score
+                const score = (normC * 0.6) + (normA * 0.4);
                 return { ...f, score };
             }).sort((a,b) => b.score - a.score);
 
             const tbody = document.querySelector('#ranking-table tbody');
             tbody.innerHTML = '';
             
-            // Show top 5 excluding the target identity
             const topChannels = ranked.filter(f => f.corr < 0.999 && f.channelIndex !== targetIdx).slice(0, 5);
             
             topChannels.forEach((ch, i) => {
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
                     <td>#${i+1}</td>
-                    <td style="font-weight:bold;">${AppState.metadata.channelNames[ch.channelIndex]}</td>
+                    <td style="font-weight:900;">${AppState.metadata.channelNames[ch.channelIndex]}</td>
                     <td>
-                        <div style="font-family: var(--font-data); float:left; width: 50px;">${(ch.score*100).toFixed(0)}%</div>
-                        <div style="float:left; width: 100px; height: 16px; border:2px solid #000; background:#fff; margin-left:8px;">
+                        <div style="font-family: var(--font-data); float:left; width: 60px; font-size:16px;">${(ch.score*100).toFixed(0)}%</div>
+                        <div style="float:left; width: 120px; height: 20px; border:3px solid #000; background:#fff; margin-left:12px;">
                             <div style="width: ${ch.score*100}%; background: var(--accent-blue); height:100%;"></div>
                         </div>
                     </td>

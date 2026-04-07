@@ -7,18 +7,20 @@ export class ChartManager {
         this.psdChart = null;
         this.radarChart = null;
         
+        // strict Brainwave Spectrum Colors
         this.colors = {
-            delta: '#FF3B3B', // Red
-            theta: '#FFD600', // Yellow
-            alpha: '#00C2FF', // Blue
-            beta: '#00FF94',  // Green
-            gamma: '#BD93F9'  // Purple
+            delta: '#FF4D4D', 
+            theta: '#FFA500', 
+            alpha: '#00BFFF', 
+            beta: '#32CD32',  
+            gamma: '#8A2BE2'  
         };
     }
 
     setupDefaults() {
         Chart.defaults.font.family = "'JetBrains Mono', monospace";
-        Chart.defaults.color = "#000";
+        Chart.defaults.font.weight = 'bold';
+        Chart.defaults.color = "#000000";
     }
 
     initRawChart(canvasId) {
@@ -28,14 +30,14 @@ export class ChartManager {
         
         this.rawChart = new Chart(ctx, {
             type: 'line',
-            data: { labels: [], datasets: [{ label: 'Amplitude', data: [], borderColor: '#000', borderWidth: 2, pointRadius: 0, tension: 0.1 }] },
+            data: { labels: [], datasets: [{ label: 'Amplitude', data: [], borderColor: '#00C2FF', borderWidth: 3, pointRadius: 0, tension: 0.1 }] },
             options: {
                 responsive: true, maintainAspectRatio: false, animation: false, parsing: false,
                 interaction: { mode: 'nearest', axis: 'x', intersect: false },
                 plugins: { legend: { display: false } },
                 scales: {
-                    x: { type: 'linear', display: true, grid: { color: '#ddd' }, border: { color: '#000', width: 2 } },
-                    y: { type: 'linear', display: true, grid: { color: '#ddd' }, border: { color: '#000', width: 2 } }
+                    x: { type: 'linear', display: true, grid: { color: '#000000', lineWidth: 1 }, border: { color: '#000000', width: 4 } },
+                    y: { type: 'linear', display: true, grid: { color: '#000000', lineWidth: 1 }, border: { color: '#000000', width: 4 } }
                 }
             }
         });
@@ -72,12 +74,12 @@ export class ChartManager {
                 responsive: true, maintainAspectRatio: false, animation: false, parsing: false,
                 interaction: { mode: 'index', intersect: false },
                 plugins: {
-                    legend: { position: 'top', labels: { font: { weight: 'bold' } } },
-                    tooltip: { backgroundColor: '#000', titleFont: { size: 14 }, bodyFont: { size: 14 } }
+                    legend: { position: 'top', labels: { font: { weight: 'bold', size: 14 } } },
+                    tooltip: { backgroundColor: '#000', titleFont: { size: 14 }, bodyFont: { size: 14, weight: 'bold' }, cornerRadius: 0 }
                 },
                 scales: {
-                    x: { type: 'linear', display: true },
-                    y: { type: 'linear', display: true }
+                    x: { type: 'linear', display: true, grid: { color: '#ddd', lineWidth: 1 }, border: { color: '#000', width: 4 } },
+                    y: { type: 'linear', display: true, grid: { color: '#ddd', lineWidth: 1 }, border: { color: '#000', width: 4 } }
                 }
             }
         });
@@ -93,12 +95,12 @@ export class ChartManager {
                     data: [0,0,0,0,0], 
                     backgroundColor: [this.colors.delta, this.colors.theta, this.colors.alpha, this.colors.beta, this.colors.gamma],
                     borderColor: '#000',
-                    borderWidth: 2
+                    borderWidth: 4
                 }]
             },
             options: {
                 responsive: true, maintainAspectRatio: false,
-                plugins: { legend: { position: 'right', labels: { font: { weight: 'bold' } } } }
+                plugins: { legend: { position: 'right', labels: { font: { weight: 'bold', size: 16 } } } }
             }
         });
 
@@ -114,15 +116,15 @@ export class ChartManager {
                     data: [0,0,0,0,0],
                     backgroundColor: [this.colors.delta, this.colors.theta, this.colors.alpha, this.colors.beta, this.colors.gamma],
                     borderColor: '#000',
-                    borderWidth: 2
+                    borderWidth: 4
                 }]
             },
             options: {
                 responsive: true, maintainAspectRatio: false,
                 plugins: { legend: { display: false } },
                 scales: {
-                    y: { beginAtZero: true, max: 100, border: { color: '#000', width: 2 } },
-                    x: { border: { color: '#000', width: 2 } }
+                    y: { beginAtZero: true, max: 100, grid: { color: '#000' }, border: { color: '#000', width: 4 } },
+                    x: { grid: { display: false }, border: { color: '#000', width: 4 }, ticks: { font: { size: 14 } } }
                 }
             }
         });
@@ -132,19 +134,19 @@ export class ChartManager {
         if (this.psdChart) this.psdChart.destroy();
         this.psdChart = new Chart(psdCtx, {
             type: 'line',
-            data: { datasets: [{ label: 'PSD', data: [], borderColor: '#000', borderWidth: 2, pointRadius: 0, fill: true, backgroundColor: 'rgba(0, 194, 255, 0.2)' }] },
+            data: { datasets: [{ label: 'PSD', data: [], borderColor: '#000', borderWidth: 3, pointRadius: 0, fill: true, backgroundColor: 'rgba(0, 194, 255, 1)' }] },
             options: {
                 responsive: true, maintainAspectRatio: false,
                 plugins: { legend: { display: false } },
                 scales: {
-                    x: { type: 'linear', title: { display: true, text: 'Frequency (Hz)' }, border: { color: '#000', width: 2 } },
-                    y: { type: 'logarithmic', title: { display: true, text: 'Power' }, border: { color: '#000', width: 2 } }
+                    x: { type: 'linear', title: { display: true, text: 'Frequency (Hz)', font: { weight: 'bold' } }, grid: { color: '#ddd' }, border: { color: '#000', width: 4 } },
+                    y: { type: 'logarithmic', title: { display: true, text: 'Power', font: { weight: 'bold' } }, grid: { color: '#ddd' }, border: { color: '#000', width: 4 } }
                 }
             }
         });
     }
 
-    updateAnalysisCharts(bandsData, relativePowers, psd, sampleRate) {
+    updateAnalysisCharts(bandsData, relativePowers, psd, sampleRate, activeBands = ['delta', 'theta', 'alpha', 'beta', 'gamma']) {
         this.pieChart.data.datasets[0].data = [
             relativePowers.delta, relativePowers.theta, relativePowers.alpha, relativePowers.beta, relativePowers.gamma
         ];
@@ -161,11 +163,17 @@ export class ChartManager {
         this.psdChart.data.datasets[0].data = psdData;
         this.psdChart.update();
 
+        this.updateOverlayChartSelective(bandsData, sampleRate, activeBands);
+    }
+
+    updateOverlayChartSelective(bandsData, sampleRate, activeBands) {
         const datasets = [];
         const MAX_POINTS = 2000;
-        const bandNames = ['delta', 'theta', 'alpha', 'beta', 'gamma'];
+        const availableBands = ['delta', 'theta', 'alpha', 'beta', 'gamma'];
         
-        bandNames.forEach(band => {
+        availableBands.forEach(band => {
+            if (!activeBands.includes(band)) return;
+            
             const arr = bandsData[band];
             let renderedData = arr;
             let step = 1;
@@ -205,19 +213,19 @@ export class ChartManager {
                 datasets: [{
                     label: 'Normalized Feature Strength',
                     data: [0, 0, 0, 0, 0],
-                    backgroundColor: 'rgba(0, 194, 255, 0.4)',
-                    borderColor: '#00C2FF',
-                    pointBackgroundColor: '#000',
-                    borderWidth: 3
+                    backgroundColor: 'rgba(0, 194, 255, 1)', /* Solid block color for net */
+                    borderColor: '#000000',
+                    pointBackgroundColor: '#000000',
+                    borderWidth: 4
                 }]
             },
             options: {
                 responsive: true, maintainAspectRatio: false,
                 scales: {
                     r: {
-                        angleLines: { color: '#000' },
-                        grid: { color: '#000' },
-                        pointLabels: { font: { size: 12, weight: 'bold' } },
+                        angleLines: { color: '#000', lineWidth: 2 },
+                        grid: { color: '#000', lineWidth: 2 },
+                        pointLabels: { font: { size: 14, weight: 'bold' } },
                         ticks: { display: false, min: 0, max: 100 }
                     }
                 },

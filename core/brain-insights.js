@@ -1,40 +1,59 @@
 export class BrainInsights {
     static generateInsights(powers) {
-        // powers: { delta, theta, alpha, beta, gamma } -> relative % (0-100)
         let maxBand = '';
         let maxVal = -1;
+        let secondMaxBand = '';
+        let secondMaxVal = -1;
+
         for (const [band, val] of Object.entries(powers)) {
             if (val > maxVal) {
+                secondMaxVal = maxVal;
+                secondMaxBand = maxBand;
                 maxVal = val;
                 maxBand = band;
+            } else if (val > secondMaxVal) {
+                secondMaxVal = val;
+                secondMaxBand = band;
             }
         }
 
         let interpretation = '';
+        let targetInsight = '';
+
         switch (maxBand) {
             case 'delta':
-                interpretation = 'Dominant Delta waves detected. This indicates deep sleep, restorative states, or unconsciousness.';
+                interpretation = 'Dominant Delta → Deep sleep, restorative states, or unconsciousness.';
+                targetInsight = 'Not suitable for cognitive tasks. Pure rest state.';
                 break;
             case 'theta':
-                interpretation = 'Dominant Theta waves detected. This suggests a drowsy, meditative, or deeply relaxed state. Often associated with creativity or light sleep.';
+                interpretation = 'Dominant Theta → Drowsy, meditative, or deeply relaxed state.';
+                targetInsight = 'High creativity potential, low active logical focus.';
                 break;
             case 'alpha':
-                interpretation = 'Dominant Alpha waves detected. This indicates a relaxed, calm, but alert state. Typical of resting with eyes closed.';
+                interpretation = 'Dominant Alpha → Relaxed mental state / Calm focus.';
+                targetInsight = 'Suitable for learning / relaxed focus. Not in high stress condition.';
                 break;
             case 'beta':
-                interpretation = 'Dominant Beta waves detected. This suggests active thinking, high focus, or problem-solving. Can also indicate stress or excitement.';
+                interpretation = 'Dominant Beta → Active thinking / high focus / engagement.';
+                targetInsight = 'High cognitive processing active. Potential for stress if sustained.';
                 break;
             case 'gamma':
-                interpretation = 'Dominant Gamma waves detected. This indicates complex cognitive processing, high-level information binding, and extreme alertness.';
+                interpretation = 'Dominant Gamma → Complex cognitive processing / high alertness.';
+                targetInsight = 'Maximum cognitive load / peak information binding.';
                 break;
             default:
                 interpretation = 'Unable to determine dominant state.';
         }
+        
+        let comparisonInsight = '';
+        if (maxBand && secondMaxBand) {
+            const diff = (maxVal - secondMaxVal).toFixed(1);
+            comparisonInsight = `${maxBand.toUpperCase()} activity dominates ${secondMaxBand.toUpperCase()} by ${diff}%, reinforcing a ${maxBand} phase.`;
+        }
 
-        // Secondary insight
         let secondary = '';
         if (maxBand !== 'beta' && maxBand !== 'gamma' && powers.beta < 15 && powers.gamma < 10) {
-            secondary = 'Low Beta/Gamma suggests very low cognitive load.';
+            secondary = 'Low Beta/Gamma confirms low cognitive load.';
         } else if ((maxBand === 'beta' || maxBand === 'gamma') && (powers.alpha < 10)) {
             secondary = 'Suppressed Alpha confirms high active engagement or tension.';
         }
@@ -43,7 +62,9 @@ export class BrainInsights {
             dominant: maxBand,
             dominantPercentage: maxVal.toFixed(1),
             insight: interpretation,
-            secondary: secondary
+            secondary: secondary,
+            comparisonInsight: comparisonInsight,
+            targetInsight: targetInsight
         };
     }
 }

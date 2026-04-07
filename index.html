@@ -3,51 +3,61 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NeuroSync | Smart EEG Platform</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <title>Cortexa | Neuro Voltage Analysis</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&family=JetBrains+Mono:wght@400;700;800&family=Space+Grotesk:wght@700;900&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <link rel="stylesheet" href="css/main.css">
 </head>
 <body>
 
-    <div class="sidebar">
-        <div class="logo">NeuroSync</div>
-        <div class="nav-item active" data-view="dashboard">1. Dashboard</div>
-        <div class="nav-item" data-view="analysis">2. Brain States</div>
-        <div class="nav-item" data-view="results">3. Intelligence</div>
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">Cortexa</div>
+            <button class="sidebar-toggle hover-scale" id="btn-sidebar-toggle">☰</button>
+        </div>
+        <div class="nav-item active" data-view="dashboard">
+            <span class="nav-icon">📊</span><span class="nav-label">1. Telemetry</span>
+        </div>
+        <div class="nav-item" data-view="analysis">
+            <span class="nav-icon">🧠</span><span class="nav-label">2. Brain States</span>
+        </div>
+        <div class="nav-item" data-view="results">
+            <span class="nav-icon">⚡</span><span class="nav-label">3. Intelligence</span>
+        </div>
     </div>
 
     <div class="main-wrapper">
         <div class="topbar">
+            <button class="mobile-menu-btn" id="btn-mobile-menu">☰</button>
             <!-- Data Info Bar -->
             <div class="top-info" id="data-info-bar" style="visibility: hidden;">
                 <div class="info-pill">CH: <span id="info-ch">--</span></div>
                 <div class="info-pill">RATE: <span id="info-rate">--</span> Hz</div>
-                <div class="info-pill">SAMPLES: <span id="info-samples">--</span></div>
+                <div class="info-pill">VECTORS: <span id="info-samples">--</span></div>
             </div>
-            <div class="status-badge neo-box" id="system-status">Standby</div>
+            <div class="status-badge neo-box" id="system-status">SYSTEM STANDBY</div>
         </div>
 
         <div class="content-area">
             
             <!-- Dashboard View -->
             <div class="view-section active" id="view-dashboard">
-                <div class="upload-zone" id="upload-zone">
-                    <h2 id="upload-title">Connect Dataset</h2>
-                    <p id="upload-subtitle" style="font-family: var(--font-data);">DROP EDF, CSV, TXT</p>
+                <div class="upload-zone neo-box-interactive" id="upload-zone">
+                    <h2 id="upload-title">INITIALIZE DATASET</h2>
+                    <p id="upload-subtitle" style="font-family: var(--font-data); font-weight:bold; font-size: 16px;">DRAG & DROP EDF, CSV, TXT</p>
                     <input type="file" id="file-input" style="display:none;" accept=".csv,.txt,.edf">
                 </div>
 
                 <div class="controls-bar" style="display: none;" id="dashboard-controls">
-                    <select class="form-select" id="channel-select">
+                    <select class="form-select neo-box-interactive" id="channel-select">
                         <option value="0">Select Channel</option>
                     </select>
-                    <button class="btn" id="btn-process-bands">Analyze States</button>
-                    <button class="btn btn-secondary" id="btn-extract-features">Scan Intelligence</button>
+                    <button class="btn neo-box-interactive" id="btn-process-bands" style="background:var(--accent-green);">ANALYZE BRAIN STATES</button>
+                    <button class="btn neo-box-interactive" id="btn-extract-features" style="background:var(--accent-yellow);">SCAN INTELLIGENCE</button>
                 </div>
 
                 <div class="panel neo-box" id="raw-data-panel" style="display:none;">
-                    <div class="panel-title">Raw EEG Telemetry</div>
+                    <div class="panel-title">RAW EEG TELEMETRY</div>
                     <div class="chart-container-large">
                         <canvas id="rawChartCanvas"></canvas>
                     </div>
@@ -57,23 +67,34 @@
             <!-- Analysis View -->
             <div class="view-section" id="view-analysis">
                 <!-- AI Panel -->
-                <div class="panel neo-box ai-panel">
-                    <div class="panel-title" style="border-bottom-color:var(--primary);">🧠 AI Interpretation</div>
-                    <div id="ai-insight-text" style="font-weight: 600; font-size: 18px; line-height: 1.5;">
-                        Awaiting band analysis...
+                <div class="panel neo-box ai-panel" style="background:var(--accent-yellow);">
+                    <div class="panel-title" style="border-bottom-color:var(--primary);">🧠 BRAIN STATE ANALYSIS</div>
+                    <div id="ai-insight-text" style="font-weight: 800; font-size: 20px; line-height: 1.6; font-family: var(--font-ui);">
+                        AWAITING SIGNAL DECOMPOSITION...
                     </div>
                 </div>
 
                 <div class="grid-2">
                     <div class="panel neo-box">
-                        <div class="panel-title">Combined Band Overlay</div>
+                        <div class="panel-title">COMBINED BAND OVERLAY</div>
+                        
+                        <div class="band-controls" id="overlay-checkboxes">
+                            <label class="check-item delta"><input type="checkbox" value="delta" checked><span class="check-box"></span>Delta</label>
+                            <label class="check-item theta"><input type="checkbox" value="theta" checked><span class="check-box"></span>Theta</label>
+                            <label class="check-item alpha"><input type="checkbox" value="alpha" checked><span class="check-box"></span>Alpha</label>
+                            <label class="check-item beta"><input type="checkbox" value="beta" checked><span class="check-box"></span>Beta</label>
+                            <label class="check-item gamma"><input type="checkbox" value="gamma" checked><span class="check-box"></span>Gamma</label>
+                            <button class="btn small-btn neo-box-interactive" id="btn-all-bands" style="margin-left: 8px;">ALL</button>
+                            <button class="btn small-btn neo-box-interactive" id="btn-clear-bands" style="background:#fff;">CLEAR</button>
+                        </div>
+                        
                         <div class="chart-container-large">
                             <canvas id="overlayChartCanvas"></canvas>
                         </div>
                     </div>
                     
                     <div class="panel neo-box">
-                        <div class="panel-title">Band Power Distribution</div>
+                        <div class="panel-title">POWER SPECTRUM DISTRIBUTION</div>
                         <div class="chart-container-large" style="display: flex; justify-content: center; align-items: center;">
                             <canvas id="pieChartCanvas"></canvas>
                         </div>
@@ -82,14 +103,14 @@
 
                 <div class="grid-2">
                     <div class="panel neo-box">
-                        <div class="panel-title">Relative Power Summary</div>
+                        <div class="panel-title">RELATIVE POWER MATRIX</div>
                         <div class="chart-container-medium">
                             <canvas id="barChartCanvas"></canvas>
                         </div>
                     </div>
                     
                     <div class="panel neo-box">
-                        <div class="panel-title">Power Spectral Density (PSD)</div>
+                        <div class="panel-title">POWER SPECTRAL DENSITY</div>
                         <div class="chart-container-medium">
                             <canvas id="psdChartCanvas"></canvas>
                         </div>
@@ -100,16 +121,23 @@
             <!-- Results View -->
             <div class="view-section" id="view-results">
                 
+                <div class="panel neo-box">
+                    <div class="panel-title">INTELLIGENCE METRICS (TARGET CHANNEL)</div>
+                    <div class="grid-3" id="feature-metrics-grid">
+                        <div style="font-weight:bold;">AWAITING SCAN...</div>
+                    </div>
+                </div>
+
                 <div class="grid-2">
                     <div class="panel neo-box">
-                        <div class="panel-title">Feature Topography</div>
+                        <div class="panel-title">FEATURE TOPOGRAPHY RADAR</div>
                         <div class="chart-container-large" style="display: flex; justify-content: center; align-items: center;">
                             <canvas id="radarChartCanvas"></canvas>
                         </div>
                     </div>
                     
                     <div class="panel neo-box">
-                        <div class="panel-title">Channel Correlation Ranking</div>
+                        <div class="panel-title">CHANNEL CORRELATION RANKING</div>
                         <table class="ranking-table" id="ranking-table">
                             <thead>
                                 <tr>
@@ -119,22 +147,15 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                <!-- Auto populated -->
+                                <tr><td colspan="3" style="text-align:center;">AWAITING SCAN...</td></tr>
                             </tbody>
                         </table>
                     </div>
                 </div>
 
-                <div class="panel neo-box">
-                    <div class="panel-title">Peak Feature Metrics (Target Channel)</div>
-                    <div class="grid-4" id="feature-metrics-grid">
-                        <!-- Populated dynamically via JS -->
-                    </div>
-                </div>
-
-                <div class="panel neo-box" style="padding:0;">
-                    <div class="panel-title" style="margin:24px 24px 16px 24px;">System Audit Log</div>
-                    <div class="log-box" id="log-output" style="border:none; box-shadow:none; border-top:var(--border-width) solid var(--primary); border-radius:0;"></div>
+                <div class="panel neo-box" style="padding:0; background: #000;">
+                    <div class="panel-title" style="margin:24px 24px 16px 24px; color:var(--accent-green); border-bottom: 4px solid var(--accent-green);">SYSTEM AUDIT LOG</div>
+                    <div class="log-box" id="log-output" style="border:none; box-shadow:none; border-top:none; border-radius:0;"></div>
                 </div>
             </div>
 
