@@ -84,6 +84,3 @@ Cortexa's internal data pipelines, setup guides, and logic references are thorou
 - [CODEBASE_ANALYSIS.md](CODEBASE_ANALYSIS.md): Detailed look at the internal module coupling.
 - [MOCK_DATA_DEPENDENCIES.md](MOCK_DATA_DEPENDENCIES.md): Explanations of synthetic streams.
 - [EVENTS_AND_CALLBACKS.md](EVENTS_AND_CALLBACKS.md): DOM triggers, observer maps, and app lifecycle flow.
-
-## Author
-Developed by [devaprasannaprincem](https://github.com/devaprasannaprincem)
