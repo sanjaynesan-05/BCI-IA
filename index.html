@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Cortexa | Neuro Voltage Analysis</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&family=JetBrains+Mono:wght@400;700;800&family=Space+Grotesk:wght@700;900&display=swap" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="vendor/chart.umd.min.js"></script>
+    <script src="vendor/lucide.min.js"></script>
     <link rel="stylesheet" href="css/main.css">
 </head>
 <body>
@@ -13,40 +14,72 @@
     <div class="sidebar" id="sidebar">
         <div class="sidebar-header">
             <div class="logo">Cortexa</div>
-            <button class="sidebar-toggle hover-scale" id="btn-sidebar-toggle">☰</button>
+            <button class="sidebar-toggle hover-scale" id="btn-sidebar-toggle" aria-label="Toggle sidebar"><i data-lucide="menu"></i></button>
         </div>
         <div class="nav-item active" data-view="dashboard">
-            <span class="nav-icon">📊</span><span class="nav-label">1. Telemetry</span>
+            <span class="nav-icon"><i data-lucide="activity"></i></span><span class="nav-label">1. Telemetry</span>
         </div>
         <div class="nav-item" data-view="analysis">
-            <span class="nav-icon">🧠</span><span class="nav-label">2. Brain States</span>
+            <span class="nav-icon"><i data-lucide="brain"></i></span><span class="nav-label">2. Brain States</span>
         </div>
         <div class="nav-item" data-view="results">
-            <span class="nav-icon">⚡</span><span class="nav-label">3. Intelligence</span>
+            <span class="nav-icon"><i data-lucide="cpu"></i></span><span class="nav-label">3. Intelligence</span>
+        </div>
+        <div class="nav-item" data-view="lab">
+            <span class="nav-icon"><i data-lucide="hand"></i></span><span class="nav-label">4. Motor Imagery Lab</span>
+        </div>
+        <div class="nav-item" data-view="cohort">
+            <span class="nav-icon"><i data-lucide="users"></i></span><span class="nav-label">5. Cohort Benchmark</span>
         </div>
     </div>
 
     <div class="main-wrapper">
         <div class="topbar">
-            <button class="mobile-menu-btn" id="btn-mobile-menu">☰</button>
-            <!-- Data Info Bar -->
+            <button class="mobile-menu-btn" id="btn-mobile-menu" aria-label="Open menu"><i data-lucide="menu"></i></button>
             <div class="top-info" id="data-info-bar" style="visibility: hidden;">
+                <div class="info-pill">RUN: <span id="info-run">--</span></div>
                 <div class="info-pill">CH: <span id="info-ch">--</span></div>
                 <div class="info-pill">RATE: <span id="info-rate">--</span> Hz</div>
                 <div class="info-pill">VECTORS: <span id="info-samples">--</span></div>
             </div>
             <div class="status-badge neo-box" id="system-status">SYSTEM STANDBY</div>
         </div>
+        <div class="progress-track" id="global-progress"><div class="progress-fill" id="global-progress-fill"></div></div>
 
         <div class="content-area">
-            
-            <!-- Dashboard View -->
+
+            <!-- 1. Telemetry -->
             <div class="view-section active" id="view-dashboard">
                 <div class="upload-zone neo-box-interactive" id="upload-zone">
                     <h2 id="upload-title">INITIALIZE DATASET</h2>
-                    <p id="upload-subtitle" style="font-family: var(--font-data); font-weight:bold; font-size: 16px;">DRAG & DROP EDF, CSV, TXT</p>
-                    <input type="file" id="file-input" style="display:none;" accept=".csv,.txt,.edf">
+                    <p id="upload-subtitle" class="upload-sub">DROP EDF / CSV FILES, OR OPEN THE WHOLE DATASET FOLDER</p>
+                    <div class="btn-row center">
+                        <button class="btn neo-box-interactive" id="btn-open-folder" style="background:var(--accent-green);"><i data-lucide="folder-open"></i> OPEN DATASET FOLDER</button>
+                        <button class="btn neo-box-interactive" id="btn-open-files"><i data-lucide="file-plus"></i> OPEN FILES</button>
+                    </div>
+                    <input type="file" id="file-input" style="display:none;" accept=".csv,.txt,.edf" multiple>
+                    <input type="file" id="folder-input" style="display:none;" webkitdirectory directory multiple>
                 </div>
+
+                <div class="panel neo-box" id="browser-panel" style="display:none;">
+                    <div class="panel-title panel-title-row">
+                        <span>DATASET BROWSER</span>
+                        <span class="hint" id="library-summary"></span>
+                    </div>
+                    <div class="btn-row">
+                        <button class="btn small-btn neo-box-interactive" id="btn-prev-subject" aria-label="Previous subject"><i data-lucide="chevron-left"></i></button>
+                        <select class="form-select neo-box-interactive" id="subject-select"></select>
+                        <button class="btn small-btn neo-box-interactive" id="btn-next-subject" aria-label="Next subject"><i data-lucide="chevron-right"></i></button>
+                        <div class="legend">
+                            <span><i class="dot" style="background:#fff;"></i>Baseline</span>
+                            <span><i class="dot" style="background:var(--accent-yellow);"></i>Executed</span>
+                            <span><i class="dot" style="background:var(--accent-blue);"></i>Imagined</span>
+                        </div>
+                    </div>
+                    <div class="run-grid" id="run-grid"></div>
+                </div>
+
+                <div class="run-banner neo-box" id="run-banner" style="display:none;"></div>
 
                 <div class="controls-bar" style="display: none;" id="dashboard-controls">
                     <select class="form-select neo-box-interactive" id="channel-select">
@@ -54,30 +87,38 @@
                     </select>
                     <button class="btn neo-box-interactive" id="btn-process-bands" style="background:var(--accent-green);">ANALYZE BRAIN STATES</button>
                     <button class="btn neo-box-interactive" id="btn-extract-features" style="background:var(--accent-yellow);">SCAN INTELLIGENCE</button>
+                    <button class="btn neo-box-interactive" id="btn-goto-lab" style="background:var(--accent-blue);">MOTOR IMAGERY LAB</button>
                 </div>
 
                 <div class="panel neo-box" id="raw-data-panel" style="display:none;">
-                    <div class="panel-title">RAW EEG TELEMETRY</div>
+                    <div class="panel-title panel-title-row">
+                        <span>RAW EEG TELEMETRY</span>
+                        <span class="legend" id="event-legend"></span>
+                    </div>
                     <div class="chart-container-large">
                         <canvas id="rawChartCanvas"></canvas>
                     </div>
                 </div>
+
+                <div class="panel neo-box" id="spectrogram-panel" style="display:none;">
+                    <div class="panel-title panel-title-row">
+                        <span>TIME–FREQUENCY SPECTROGRAM</span>
+                        <span class="hint">STFT · 1 s Hann · 125 ms hop · dB · guides at 8 / 13 / 30 Hz</span>
+                    </div>
+                    <div class="chart-container-medium"><canvas id="spectrogramCanvas" class="fill-canvas"></canvas></div>
+                </div>
             </div>
 
-            <!-- Analysis View -->
+            <!-- 2. Brain States -->
             <div class="view-section" id="view-analysis">
-                <!-- AI Panel -->
                 <div class="panel neo-box ai-panel" style="background:var(--accent-yellow);">
-                    <div class="panel-title" style="border-bottom-color:var(--primary);">🧠 BRAIN STATE ANALYSIS</div>
-                    <div id="ai-insight-text" style="font-weight: 800; font-size: 20px; line-height: 1.6; font-family: var(--font-ui);">
-                        AWAITING SIGNAL DECOMPOSITION...
-                    </div>
+                    <div class="panel-title" style="border-bottom-color:var(--primary);">BRAIN STATE ANALYSIS</div>
+                    <div id="ai-insight-text" class="insight-text">AWAITING SIGNAL DECOMPOSITION...</div>
                 </div>
 
                 <div class="grid-2">
                     <div class="panel neo-box">
                         <div class="panel-title">COMBINED BAND OVERLAY</div>
-                        
                         <div class="band-controls" id="overlay-checkboxes">
                             <label class="check-item delta"><input type="checkbox" value="delta" checked><span class="check-box"></span>Delta</label>
                             <label class="check-item theta"><input type="checkbox" value="theta" checked><span class="check-box"></span>Theta</label>
@@ -87,42 +128,48 @@
                             <button class="btn small-btn neo-box-interactive" id="btn-all-bands" style="margin-left: 8px;">ALL</button>
                             <button class="btn small-btn neo-box-interactive" id="btn-clear-bands" style="background:#fff;">CLEAR</button>
                         </div>
-                        
-                        <div class="chart-container-large">
-                            <canvas id="overlayChartCanvas"></canvas>
-                        </div>
+                        <div class="chart-container-large"><canvas id="overlayChartCanvas"></canvas></div>
                     </div>
-                    
                     <div class="panel neo-box">
                         <div class="panel-title">POWER SPECTRUM DISTRIBUTION</div>
-                        <div class="chart-container-large" style="display: flex; justify-content: center; align-items: center;">
-                            <canvas id="pieChartCanvas"></canvas>
-                        </div>
+                        <div class="chart-container-large" style="display: flex; justify-content: center; align-items: center;"><canvas id="pieChartCanvas"></canvas></div>
                     </div>
+                </div>
+
+                <div class="panel neo-box">
+                    <div class="panel-title panel-title-row">
+                        <span>SCALP POWER TOPOGRAPHY · 64 ELECTRODES</span>
+                        <span class="hint">relative band power, 10-10 montage</span>
+                    </div>
+                    <div class="topo-row" id="topo-band-row">
+                        <canvas class="topo-canvas" data-band="delta"></canvas>
+                        <canvas class="topo-canvas" data-band="theta"></canvas>
+                        <canvas class="topo-canvas" data-band="alpha"></canvas>
+                        <canvas class="topo-canvas" data-band="beta"></canvas>
+                        <canvas class="topo-canvas" data-band="gamma"></canvas>
+                    </div>
+                    <div class="hint" id="topo-status">Run ANALYZE BRAIN STATES to map every channel.</div>
                 </div>
 
                 <div class="grid-2">
                     <div class="panel neo-box">
                         <div class="panel-title">RELATIVE POWER MATRIX</div>
-                        <div class="chart-container-medium">
-                            <canvas id="barChartCanvas"></canvas>
-                        </div>
+                        <div class="chart-container-medium"><canvas id="barChartCanvas"></canvas></div>
                     </div>
-                    
                     <div class="panel neo-box">
                         <div class="panel-title">POWER SPECTRAL DENSITY</div>
-                        <div class="chart-container-medium">
-                            <canvas id="psdChartCanvas"></canvas>
-                        </div>
+                        <div class="chart-container-medium"><canvas id="psdChartCanvas"></canvas></div>
                     </div>
                 </div>
             </div>
 
-            <!-- Results View -->
+            <!-- 3. Intelligence -->
             <div class="view-section" id="view-results">
-                
                 <div class="panel neo-box">
-                    <div class="panel-title">INTELLIGENCE METRICS (TARGET CHANNEL)</div>
+                    <div class="panel-title panel-title-row">
+                        <span>INTELLIGENCE METRICS (TARGET CHANNEL)</span>
+                        <span class="hint" id="feature-mode"></span>
+                    </div>
                     <div class="grid-3" id="feature-metrics-grid">
                         <div style="font-weight:bold;">AWAITING SCAN...</div>
                     </div>
@@ -131,31 +178,169 @@
                 <div class="grid-2">
                     <div class="panel neo-box">
                         <div class="panel-title">FEATURE TOPOGRAPHY RADAR</div>
-                        <div class="chart-container-large" style="display: flex; justify-content: center; align-items: center;">
-                            <canvas id="radarChartCanvas"></canvas>
-                        </div>
+                        <div class="chart-container-large" style="display: flex; justify-content: center; align-items: center;"><canvas id="radarChartCanvas"></canvas></div>
                     </div>
-                    
                     <div class="panel neo-box">
-                        <div class="panel-title">CHANNEL CORRELATION RANKING</div>
-                        <table class="ranking-table" id="ranking-table">
-                            <thead>
-                                <tr>
-                                    <th>Rank</th>
-                                    <th>Channel</th>
-                                    <th>Metric Match</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr><td colspan="3" style="text-align:center;">AWAITING SCAN...</td></tr>
-                            </tbody>
-                        </table>
+                        <div class="panel-title">CLASS SEPARABILITY MAP</div>
+                        <div class="chart-container-large"><canvas id="separabilityTopo" class="fill-canvas"></canvas></div>
                     </div>
+                </div>
+
+                <div class="panel neo-box">
+                    <div class="panel-title" id="ranking-title">CHANNEL RANKING</div>
+                    <table class="ranking-table" id="ranking-table">
+                        <thead><tr><th>Rank</th><th>Channel</th><th id="ranking-metric">Metric</th></tr></thead>
+                        <tbody><tr><td colspan="3" style="text-align:center;">AWAITING SCAN...</td></tr></tbody>
+                    </table>
                 </div>
 
                 <div class="panel neo-box" style="padding:0; background: #000;">
                     <div class="panel-title" style="margin:24px 24px 16px 24px; color:var(--accent-green); border-bottom: 4px solid var(--accent-green);">SYSTEM AUDIT LOG</div>
                     <div class="log-box" id="log-output" style="border:none; box-shadow:none; border-top:none; border-radius:0;"></div>
+                </div>
+            </div>
+
+            <!-- 4. Motor Imagery Lab -->
+            <div class="view-section" id="view-lab">
+                <div class="panel neo-box" style="background:var(--accent-blue);">
+                    <div class="panel-title" style="border-bottom-color:#000;">MOTOR IMAGERY LAB</div>
+                    <p class="lead">Uses every cue in the subject's three runs of one task. <b>ERD/ERS</b> shows how mu/beta power over the motor cortex drops (desynchronises) when a movement is performed or imagined. The <b>decoder</b> learns Common Spatial Patterns + LDA and reports cross-validated accuracy against the binomial chance level.</p>
+                    <div class="btn-row">
+                        <label class="field">TASK
+                            <select class="form-select neo-box-interactive" id="lab-task">
+                                <option value="lr-imag">Imagined left vs right fist (R04/08/12)</option>
+                                <option value="lr-real">Executed left vs right fist (R03/07/11)</option>
+                                <option value="ff-imag">Imagined fists vs feet (R06/10/14)</option>
+                                <option value="ff-real">Executed fists vs feet (R05/09/13)</option>
+                            </select>
+                        </label>
+                        <span class="hint" id="lab-source"></span>
+                    </div>
+                </div>
+
+                <div class="panel neo-box">
+                    <div class="panel-title panel-title-row">
+                        <span>EVENT-RELATED DESYNCHRONISATION (ERD/ERS)</span>
+                        <span class="btn-row tight">
+                            <select class="form-select neo-box-interactive" id="erd-band">
+                                <option value="8,13">Mu 8–13 Hz</option>
+                                <option value="13,30">Beta 13–30 Hz</option>
+                            </select>
+                            <button class="btn neo-box-interactive" id="btn-run-erd" style="background:var(--accent-green);">COMPUTE ERD</button>
+                        </span>
+                    </div>
+                    <div class="grid-2">
+                        <div><div class="sub-title" id="erd-t1-title">CLASS A</div><div class="chart-container-medium"><canvas id="erdT1Canvas"></canvas></div></div>
+                        <div><div class="sub-title" id="erd-t2-title">CLASS B</div><div class="chart-container-medium"><canvas id="erdT2Canvas"></canvas></div></div>
+                    </div>
+                    <div class="grid-3 topo-trio">
+                        <div><canvas id="erdTopoT1" class="topo-canvas big"></canvas></div>
+                        <div><canvas id="erdTopoT2" class="topo-canvas big"></canvas></div>
+                        <div><canvas id="erdTopoDiff" class="topo-canvas big"></canvas></div>
+                    </div>
+                    <div id="erd-summary" class="callout">Compute ERD to see the cortical signature of the task. Blue = power drop (ERD), red = power increase (ERS).</div>
+                </div>
+
+                <div class="panel neo-box">
+                    <div class="panel-title panel-title-row">
+                        <span>CSP + LDA DECODER</span>
+                        <span class="btn-row tight">
+                            <select class="form-select neo-box-interactive" id="dec-channels">
+                                <option value="motor">Sensorimotor strip (21 ch)</option>
+                                <option value="all">All 64 channels</option>
+                            </select>
+                            <select class="form-select neo-box-interactive" id="dec-band">
+                                <option value="8,30">8–30 Hz</option>
+                                <option value="8,13">Mu 8–13 Hz</option>
+                                <option value="13,30">Beta 13–30 Hz</option>
+                            </select>
+                            <select class="form-select neo-box-interactive" id="dec-window">
+                                <option value="0.5,2.5">0.5–2.5 s</option>
+                                <option value="0.5,3.5">0.5–3.5 s</option>
+                                <option value="1,3">1.0–3.0 s</option>
+                                <option value="0,4">0–4 s</option>
+                            </select>
+                            <label class="check-inline"><input type="checkbox" id="dec-car"> CAR</label>
+                            <button class="btn neo-box-interactive" id="btn-run-decoder" style="background:var(--accent-yellow);">TRAIN &amp; VALIDATE</button>
+                        </span>
+                    </div>
+                    <div class="decoder-grid">
+                        <div class="hero neo-box" id="dec-hero">
+                            <div class="hero-label">CROSS-VALIDATED ACCURACY</div>
+                            <div class="hero-value" id="dec-acc">--</div>
+                            <div class="hero-sub" id="dec-sub">10× repeated stratified 5-fold · CSP refit inside every fold</div>
+                            <div class="acc-bar"><div class="acc-fill" id="dec-acc-fill"></div><div class="acc-chance" id="dec-chance-mark"></div></div>
+                            <div class="hero-stats" id="dec-stats"></div>
+                        </div>
+                        <div>
+                            <div class="sub-title">CONFUSION MATRIX (ALL FOLDS)</div>
+                            <div id="dec-confusion" class="hint">--</div>
+                        </div>
+                        <div>
+                            <div class="sub-title">TRIALS IN CSP SPACE</div>
+                            <div class="chart-container-medium"><canvas id="decScatterCanvas"></canvas></div>
+                        </div>
+                    </div>
+                    <div class="sub-title" style="margin-top:24px;">SPATIAL PATTERNS (forward model of the CSP filters)</div>
+                    <div class="topo-row" id="csp-patterns"></div>
+                </div>
+            </div>
+
+            <!-- 5. Cohort Benchmark -->
+            <div class="view-section" id="view-cohort">
+                <div class="panel neo-box" style="background:var(--accent-green);">
+                    <div class="panel-title" style="border-bottom-color:#000;">COHORT BENCHMARK</div>
+                    <p class="lead">Runs the full CSP + LDA pipeline on every subject in the opened dataset folder, fully offline in a background worker. Each subject is scored by its own cross-validation; "above chance" uses the binomial threshold for that subject's trial count.</p>
+                    <div class="btn-row">
+                        <label class="field">TASK
+                            <select class="form-select neo-box-interactive" id="bench-task">
+                                <option value="lr-imag">Imagined left vs right fist</option>
+                                <option value="lr-real">Executed left vs right fist</option>
+                                <option value="ff-imag">Imagined fists vs feet</option>
+                                <option value="ff-real">Executed fists vs feet</option>
+                            </select>
+                        </label>
+                        <label class="field">FROM <input type="number" class="form-input neo-box-interactive" id="bench-from" value="1" min="1"></label>
+                        <label class="field">TO <input type="number" class="form-input neo-box-interactive" id="bench-to" value="109" min="1"></label>
+                        <label class="field">CHANNELS
+                            <select class="form-select neo-box-interactive" id="bench-channels">
+                                <option value="motor">Sensorimotor (21)</option>
+                                <option value="all">All 64</option>
+                            </select>
+                        </label>
+                        <button class="btn neo-box-interactive" id="btn-run-bench" style="background:#fff;">RUN BENCHMARK</button>
+                        <button class="btn neo-box-interactive" id="btn-stop-bench" style="background:var(--accent-red); display:none;">STOP</button>
+                        <button class="btn neo-box-interactive" id="btn-export-bench" style="display:none;"><i data-lucide="download"></i> CSV</button>
+                    </div>
+                </div>
+
+                <div class="stat-tiles" id="bench-tiles">
+                    <div class="stat-tile neo-box"><div class="stat-label">SUBJECTS</div><div class="stat-value" id="bt-n">--</div></div>
+                    <div class="stat-tile neo-box"><div class="stat-label">MEAN ACCURACY</div><div class="stat-value" id="bt-mean">--</div></div>
+                    <div class="stat-tile neo-box"><div class="stat-label">ABOVE CHANCE</div><div class="stat-value" id="bt-sig">--</div></div>
+                    <div class="stat-tile neo-box"><div class="stat-label">BEST SUBJECT</div><div class="stat-value" id="bt-best">--</div></div>
+                </div>
+
+                <div class="panel neo-box">
+                    <div class="panel-title panel-title-row">
+                        <span>PER-SUBJECT ACCURACY</span>
+                        <span class="hint" id="bench-status">Open the dataset folder, then run.</span>
+                    </div>
+                    <div class="chart-container-large"><canvas id="benchChartCanvas"></canvas></div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="panel neo-box">
+                        <div class="panel-title">ACCURACY DISTRIBUTION</div>
+                        <div class="chart-container-medium"><canvas id="benchHistCanvas"></canvas></div>
+                    </div>
+                    <div class="panel neo-box">
+                        <div class="panel-title">TOP PERFORMERS</div>
+                        <table class="ranking-table compact" id="bench-table">
+                            <thead><tr><th>Subject</th><th>Accuracy</th><th>p</th></tr></thead>
+                            <tbody><tr><td colspan="3" style="text-align:center;">--</td></tr></tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
 

@@ -1,3 +1,15 @@
+/** Canonical EEG bands. Gamma is capped below Nyquist and the 60 Hz mains line. */
+export function getBands(sampleRate) {
+    const gammaHigh = Math.min(45, sampleRate / 2 - 1);
+    return {
+        delta: { low: 0.5, high: 4 },
+        theta: { low: 4, high: 8 },
+        alpha: { low: 8, high: 13 },
+        beta: { low: 13, high: 30 },
+        gamma: { low: 30, high: gammaHigh },
+    };
+}
+
 export class FFT {
     static bitReverseArray(n) {
         const reversed = new Int32Array(n);
@@ -134,13 +146,7 @@ export class FFT {
 
         this.forward(paddedRe, paddedIm);
 
-        const bands = {
-            delta: { low: 0.5, high: 4 },
-            theta: { low: 4, high: 8 },
-            alpha: { low: 8, high: 13 },
-            beta: { low: 13, high: 30 },
-            gamma: { low: 30, high: 100 }
-        };
+        const bands = getBands(sampleRate);
 
         const result = {};
 
@@ -173,5 +179,49 @@ export class FFT {
         }
 
         return result;
+    }
+
+    /** Integrate a PSD over [low, high] Hz (trapezoid-free bin sum times resolution). */
+    static bandPower(psd, freqs, low, high) {
+        if (!freqs.length) return 0;
+        const df = freqs.length > 1 ? freqs[1] - freqs[0] : 1;
+        let p = 0;
+        for (let k = 0; k < freqs.length; k++) if (freqs[k] >= low && freqs[k] < high) p += psd[k];
+        return p * df;
+    }
+
+    /**
+     * Short-time Fourier transform power (dB), Hann window.
+     * @returns {{power: Float32Array (frames x bins, row-major), times: Float32Array, freqs: Float32Array, nFrames, nBins}}
+     */
+    static spectrogram(signal, sampleRate, { winSec = 1, hopSec = 0.125, maxFreq = 45 } = {}) {
+        const win = Math.max(16, Math.round(winSec * sampleRate));
+        const hop = Math.max(1, Math.round(hopSec * sampleRate));
+        let nFFT = 1;
+        while (nFFT < win) nFFT *= 2;
+        const binHz = sampleRate / nFFT;
+        const nBins = Math.min(nFFT / 2, Math.floor(maxFreq / binHz) + 1);
+        const nFrames = Math.max(0, Math.floor((signal.length - win) / hop) + 1);
+        const power = new Float32Array(nFrames * nBins);
+        const times = new Float32Array(nFrames);
+        const freqs = new Float32Array(nBins);
+        for (let k = 0; k < nBins; k++) freqs[k] = k * binHz;
+        const hann = new Float32Array(win);
+        for (let j = 0; j < win; j++) hann[j] = 0.5 * (1 - Math.cos((2 * Math.PI * j) / (win - 1)));
+        const re = new Float32Array(nFFT), im = new Float32Array(nFFT);
+        for (let f = 0; f < nFrames; f++) {
+            const start = f * hop;
+            let mean = 0;
+            for (let j = 0; j < win; j++) mean += signal[start + j];
+            mean /= win;
+            re.fill(0); im.fill(0);
+            for (let j = 0; j < win; j++) re[j] = (signal[start + j] - mean) * hann[j];
+            this.forward(re, im);
+            for (let k = 0; k < nBins; k++) {
+                power[f * nBins + k] = 10 * Math.log10(re[k] * re[k] + im[k] * im[k] + 1e-12);
+            }
+            times[f] = (start + win / 2) / sampleRate;
+        }
+        return { power, times, freqs, nFrames, nBins };
     }
 }

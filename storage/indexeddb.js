@@ -28,7 +28,7 @@ export class DBManager {
         });
     }
 
-    async saveDataset(channelNames, sampleRate, dataset) {
+    async saveDataset(channelNames, sampleRate, dataset, extra = {}) {
         if (!this.db) await this.init();
 
         return new Promise((resolve, reject) => {
@@ -41,7 +41,8 @@ export class DBManager {
                 channelNames,
                 sampleRate,
                 numSamples: dataset[0]?.length || 0,
-                numChannels: channelNames.length
+                numChannels: channelNames.length,
+                ...extra
             });
 
             channelsStore.clear();
@@ -80,6 +81,16 @@ export class DBManager {
             // Convert Float32Array back to regular Array for processing if needed, 
             // but Float32Array is often better. We'll return Float32Array directly for perf.
             req.onsuccess = () => resolve(req.result ? req.result.data : null);
+            req.onerror = (e) => reject(e.target.error);
+        });
+    }
+
+    /** All channels in one transaction, ordered by channel index. */
+    async loadAllChannels() {
+        if (!this.db) await this.init();
+        return new Promise((resolve, reject) => {
+            const req = this.db.transaction('eeg_channels', 'readonly').objectStore('eeg_channels').getAll();
+            req.onsuccess = () => resolve(req.result.sort((x, y) => x.channelIndex - y.channelIndex).map(r => r.data));
             req.onerror = (e) => reject(e.target.error);
         });
     }

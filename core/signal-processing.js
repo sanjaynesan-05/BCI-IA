@@ -1,3 +1,5 @@
+import { fSurvival } from './stats.js';
+
 export class FeatureExtractor {
     static computeCorrelation(refSignal, targetSignal) {
         let meanRef = 0, meanTarget = 0;
@@ -57,9 +59,9 @@ export class FeatureExtractor {
         const MSW = SSW / dfW;
         const fStat = MSW > 0 ? MSB / MSW : 0;
         
-        const pValue = Math.exp(-fStat / 10);
-        
-        return { fStat: Math.max(0, fStat), pValue: Math.min(pValue, 1) };
+        const pValue = fSurvival(fStat, dfB, dfW);
+
+        return { fStat: Math.max(0, fStat), pValue };
     }
 
     static mutualInformation(x, y, bins = 8) {
@@ -134,5 +136,14 @@ export class FeatureExtractor {
 
         if (v1+v2 === 0) return 0;
         return Math.pow(m1-m2, 2) / (v1+v2);
+    }
+
+    /** Fisher discriminant ratio between two samples: (m1 - m2)^2 / (v1 + v2). */
+    static fisherScore(a, b) {
+        const m = x => x.reduce((s, v) => s + v, 0) / x.length;
+        const v = (x, mu) => x.reduce((s, y) => s + (y - mu) ** 2, 0) / Math.max(x.length - 1, 1);
+        const ma = m(a), mb = m(b);
+        const den = v(a, ma) + v(b, mb);
+        return den > 0 ? (ma - mb) ** 2 / den : 0;
     }
 }
